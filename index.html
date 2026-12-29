@@ -109,8 +109,8 @@
     <main class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
       <canvas id="mapCanvas" class="w-full h-full block"></canvas>
 
-      <!-- Floating top-left controls -->
-      <div class="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+      <!-- Floating zoom controls (auto-moves right when left slideshow opens) -->
+      <div id="zoomControls" class="absolute top-3 left-3 flex flex-col gap-1.5 z-10 transition-all duration-200">
         <div class="flex flex-col rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-sm overflow-hidden">
           <button id="zoomInBtn" type="button" title="Zoom in (+)" class="w-8 h-8 flex items-center justify-center hover:bg-[var(--background)] transition-colors border-b border-[var(--border)] text-base font-medium leading-none">+</button>
           <button id="zoomOutBtn" type="button" title="Zoom out (−)" class="w-8 h-8 flex items-center justify-center hover:bg-[var(--background)] transition-colors border-b border-[var(--border)] text-base font-medium leading-none">&minus;</button>
@@ -143,6 +143,10 @@
           <input id="chkArrows" type="checkbox" checked class="accent-[var(--primary)]" />
           <span>Arrows</span>
         </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--background)]" title="Tint map background with colours sampled from photos in each region">
+          <input id="chkPhotoTint" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Photo palette</span>
+        </label>
         <label class="inline-flex items-center gap-1.5 cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--background)]" title="Show all 112 GPS photo &amp; video pins">
           <input id="chkPhotos" type="checkbox" checked class="accent-[var(--primary)]" />
           <span id="lblPhotos">Photos</span>
@@ -167,14 +171,14 @@
         <div class="text-[var(--muted-foreground)] mt-0.5 tabular-nums" id="ttMeta"></div>
       </div>
 
-      <!-- Photo Slideshow Lightbox (triggered by moving car or clicking photo buttons) -->
-      <div id="slideshowModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
-        <div class="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col">
+      <!-- Photo Slideshow Panel (docked LEFT & enlarged so route map stays visible on the right) -->
+      <div id="slideshowModal" class="hidden absolute z-30 left-3 top-3 right-3 h-[54%] sm:right-auto sm:h-auto sm:bottom-16 sm:w-[46%] sm:min-w-[320px] sm:max-w-[640px] pointer-events-none flex">
+        <div id="ssCard" class="pointer-events-auto w-full h-full rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col transition-colors duration-300">
           <!-- Header -->
-          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border)]">
+          <div class="shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border)]">
             <div class="min-w-0">
               <div class="text-xs font-semibold flex items-center gap-1.5 truncate">
-                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span id="ssDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                 <span id="ssTitle" class="truncate">Route Photo</span>
               </div>
               <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums truncate" id="ssSub"></div>
@@ -186,20 +190,20 @@
             </div>
           </div>
 
-          <!-- Image viewport -->
-          <div class="relative bg-black/90 flex items-center justify-center min-h-[240px] max-h-[340px] overflow-hidden">
-            <img id="ssImg" src="" alt="Journey photo" class="max-h-[340px] w-auto max-w-full object-contain block" />
-            <video id="ssVideo" controls playsinline muted class="hidden max-h-[340px] w-auto max-w-full object-contain block"></video>
+          <!-- Enlarged image/video viewport (fills all available height inside left panel) -->
+          <div class="relative flex-1 min-h-0 bg-black/92 flex items-center justify-center overflow-hidden p-1">
+            <img id="ssImg" src="" alt="Journey photo" class="w-full h-full object-contain block rounded" />
+            <video id="ssVideo" controls playsinline muted class="hidden w-full h-full object-contain block rounded"></video>
             <div id="ssImgFallback" class="hidden px-4 py-8 text-center text-xs text-slate-300"></div>
           </div>
 
           <!-- 3-second countdown bar -->
-          <div class="h-1 w-full bg-[var(--border)] overflow-hidden">
+          <div class="shrink-0 h-1.5 w-full bg-[var(--border)] overflow-hidden">
             <div id="ssTimerBar" class="h-full bg-amber-500" style="width: 0%;"></div>
           </div>
 
           <!-- Meta & Controls -->
-          <div class="px-3.5 py-2.5 space-y-2">
+          <div class="shrink-0 px-3.5 py-2 space-y-1.5">
             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
               <span id="ssFile" class="font-mono truncate"></span>
               <a id="ssOpenLink" href="#" target="_blank" rel="noopener" class="hidden shrink-0 text-[var(--primary)] hover:underline whitespace-nowrap">Open full &nearr;</a>
@@ -238,9 +242,9 @@
       </div>
     </main>
 
-    <!-- Sidebar -->
+    <!-- Sidebar (slightly slimmer so enlarged slideshow + map get maximum room) -->
     <aside id="sidebar"
-      class="absolute md:relative inset-y-0 right-0 z-30 w-[320px] max-w-[90vw] bg-[var(--card)] border-l border-[var(--border)] flex flex-col min-h-0 translate-x-full md:translate-x-0 transition-transform duration-200 shadow-xl md:shadow-none">
+      class="absolute md:relative inset-y-0 right-0 z-30 w-[280px] lg:w-[272px] max-w-[90vw] bg-[var(--card)] border-l border-[var(--border)] flex flex-col min-h-0 translate-x-full md:translate-x-0 transition-transform duration-200 shadow-xl md:shadow-none">
 
       <!-- Selected stop / leg detail card -->
       <div id="detailPanel" class="shrink-0 p-3 border-b border-[var(--border)] bg-[var(--background)]">
@@ -453,8 +457,12 @@
     let useGradient = true;
     let showArrows = true;
     let showPhotos = true;
+    let showPhotoTint = true;
     let autoSlideshow = true;
     let labelMode = 'auto';
+
+    // Regional landscape colours sampled directly from the 111 JPG files in media/
+    const PHOTO_REGION_TINTS = {"regions":[{"name":"Riverina Plains","n":13,"lat":-35.058,"lon":147.503,"r":125,"g":133,"b":141,"hex":"#7D858D"},{"name":"Border \u0026 Beechworth","n":8,"lat":-35.879,"lon":146.827,"r":127,"g":95,"b":55,"hex":"#7F5F37"},{"name":"Winton \u0026 NE Ranges","n":27,"lat":-36.688,"lon":145.873,"r":113,"g":97,"b":64,"hex":"#716140"},{"name":"Yarra \u0026 Alpine Ash","n":26,"lat":-37.506,"lon":145.785,"r":98,"g":99,"b":79,"hex":"#62634F"},{"name":"South Gippsland","n":13,"lat":-38.701,"lon":146.203,"r":94,"g":96,"b":91,"hex":"#5E605B"},{"name":"Mornington \u0026 Bay","n":11,"lat":-38.304,"lon":145.317,"r":96,"g":93,"b":63,"hex":"#605D3F"},{"name":"East Gippsland","n":10,"lat":-37.809,"lon":147.956,"r":87,"g":103,"b":78,"hex":"#57674E"},{"name":"High Country / ACT","n":5,"lat":-36.988,"lon":149.178,"r":81,"g":93,"b":108,"hex":"#515D6C"}],"ocean":{"r":151,"g":174,"b":203}};
 
     const photoClusters = PHOTO_CLUSTERS_RAW.map((c, idx) => {
       const [mx, my] = project(c.lon, c.lat);
@@ -503,49 +511,51 @@
 
       if (isLight) {
         return {
-          water: '#dcebf7',
-          grid: 'rgba(51, 90, 128, 0.10)',
-          gridLabel: 'rgba(51, 90, 128, 0.55)',
-          landNSW: '#f4f2ec',
-          landVIC: '#eff4ee',
-          landACT: '#e8e4da',
-          landTAS: '#f1efe9',
-          coast: '#6f95b3',
-          stateBorder: '#8b99a8',
-          seaLabel: 'rgba(42, 85, 120, 0.48)',
-          stateLabel: 'rgba(82, 96, 109, 0.42)',
-          cityDot: '#64748b',
-          cityText: 'rgba(51, 65, 85, 0.72)',
-          routeCasing: 'rgba(255, 255, 255, 0.90)',
+          isLight: true,
+          water: showPhotoTint ? '#bfd1e5' : '#dcebf7',
+          grid: 'rgba(51, 90, 128, 0.09)',
+          gridLabel: 'rgba(51, 90, 128, 0.52)',
+          landNSW: showPhotoTint ? '#e9e4d8' : '#f4f2ec',
+          landVIC: showPhotoTint ? '#dfe5d8' : '#eff4ee',
+          landACT: showPhotoTint ? '#d8dce0' : '#e8e4da',
+          landTAS: '#e7e5de',
+          coast: '#5f809b',
+          stateBorder: '#7c8b99',
+          seaLabel: 'rgba(38, 70, 99, 0.50)',
+          stateLabel: 'rgba(65, 74, 82, 0.45)',
+          cityDot: '#475569',
+          cityText: 'rgba(30, 41, 59, 0.78)',
+          routeCasing: 'rgba(255, 255, 255, 0.92)',
           routeSingle: '#0284c7',
           straightLine: 'rgba(71, 85, 105, 0.50)',
           labelText: '#0f172a',
           labelHalo: 'rgba(255, 255, 255, 0.92)',
           scaleColor: '#334155',
-          scaleBg: 'rgba(255,255,255,0.75)'
+          scaleBg: 'rgba(255,255,255,0.78)'
         };
       }
       return {
-        water: '#0c1926',
-        grid: 'rgba(148, 197, 240, 0.08)',
-        gridLabel: 'rgba(148, 197, 240, 0.45)',
-        landNSW: '#1b242f',
-        landVIC: '#19272b',
-        landACT: '#252d3a',
-        landTAS: '#1b242f',
-        coast: '#3c5d78',
-        stateBorder: '#475c70',
-        seaLabel: 'rgba(148, 197, 240, 0.30)',
-        stateLabel: 'rgba(203, 213, 225, 0.25)',
+        isLight: false,
+        water: showPhotoTint ? '#122130' : '#0c1926',
+        grid: 'rgba(151, 174, 203, 0.08)',
+        gridLabel: 'rgba(151, 174, 203, 0.46)',
+        landNSW: showPhotoTint ? '#262724' : '#1b242f',
+        landVIC: showPhotoTint ? '#1f2822' : '#19272b',
+        landACT: showPhotoTint ? '#222831' : '#252d3a',
+        landTAS: '#22262b',
+        coast: '#4d6f8c',
+        stateBorder: '#576c80',
+        seaLabel: 'rgba(151, 174, 203, 0.34)',
+        stateLabel: 'rgba(218, 224, 230, 0.28)',
         cityDot: '#94a3b8',
-        cityText: 'rgba(203, 213, 225, 0.62)',
-        routeCasing: 'rgba(10, 15, 24, 0.85)',
+        cityText: 'rgba(203, 213, 225, 0.65)',
+        routeCasing: 'rgba(10, 15, 24, 0.88)',
         routeSingle: '#38bdf8',
         straightLine: 'rgba(148, 163, 184, 0.48)',
         labelText: '#f1f5f9',
         labelHalo: 'rgba(12, 25, 38, 0.90)',
         scaleColor: '#cbd5e1',
-        scaleBg: 'rgba(12, 25, 38, 0.65)'
+        scaleBg: 'rgba(12, 25, 38, 0.70)'
       };
     }
 
@@ -562,18 +572,39 @@
       ];
     }
 
-    function fitBounds(minX, maxX, minY, maxY, padPx = 56, animate = false) {
+    function getSafeViewport() {
+      // Reserve space for the left-docked slideshow (desktop) or top slideshow (mobile) + playback bar
+      let left = 36, right = 18, top = 48, bottom = 68;
+      if (ssOpen) {
+        const panel = document.getElementById('slideshowModal');
+        const pr = panel ? panel.getBoundingClientRect() : null;
+        if (cw >= 640 && pr && pr.width > 0) {
+          left = pr.width + 26;
+          right = 16;
+          top = 54;
+          bottom = 70;
+        } else if (pr && pr.height > 0) {
+          top = pr.height + 24;
+          left = 20;
+          right = 16;
+          bottom = 66;
+        }
+      }
+      return { left, right, top, bottom };
+    }
+
+    function fitBounds(minX, maxX, minY, maxY, padPx = 28, animate = false) {
+      const sv = getSafeViewport();
       const spanX = Math.max(0.002, maxX - minX);
       const spanY = Math.max(0.002, maxY - minY);
-      const bottomPad = padPx + 42; // clear playback bar
-      const topPad = padPx + 24;
-      const sx = Math.max(40, cw - padPx * 2) / spanX;
-      const sy = Math.max(40, ch - topPad - bottomPad) / spanY;
-      const targetScale = Math.max(500, Math.min(2500000, Math.min(sx, sy)));
-      const targetCx = (minX + maxX) / 2;
-      // shift slightly down visually to compensate for taller bottom bar
-      const offsetY = (bottomPad - topPad) / 2 / targetScale;
-      const targetCy = (minY + maxY) / 2 - offsetY;
+      const availW = Math.max(80, cw - sv.left - sv.right - padPx * 0.4);
+      const availH = Math.max(80, ch - sv.top - sv.bottom - padPx * 0.4);
+      const targetScale = Math.max(500, Math.min(2500000, Math.min(availW / spanX, availH / spanY)));
+      // Center bounds inside the unobstructed safe rectangle (trims empty ocean on the right!)
+      const safeCenterX = (sv.left + (cw - sv.right)) / 2;
+      const safeCenterY = (sv.top + (ch - sv.bottom)) / 2;
+      const targetCx = (minX + maxX) / 2 - (safeCenterX - cw / 2) / targetScale;
+      const targetCy = (minY + maxY) / 2 + (safeCenterY - ch / 2) / targetScale;
       if (animate) {
         cam.targetCx = targetCx;
         cam.targetCy = targetCy;
@@ -588,7 +619,9 @@
     }
 
     function fitAll(animate = false) {
-      fitBounds(routeMinX, routeMaxX, routeMinY, routeMaxY, 52, animate);
+      // Shift framing slightly left-tight on the east side so less Tasman Sea appears on the right
+      const eastTrim = (routeMaxX - routeMinX) * 0.015;
+      fitBounds(routeMinX - eastTrim, routeMaxX + eastTrim * 0.3, routeMinY, routeMaxY, 20, animate);
     }
 
     function resize() {
@@ -687,6 +720,56 @@
         }
         ctx.fillStyle = stateFills[st.name] || pal.landNSW;
         ctx.fill('evenodd');
+      }
+
+      // 1b. Regional Photo-Derived Colour Washes (clipped cleanly to NSW/VIC/ACT land!)
+      if (showPhotoTint && PHOTO_REGION_TINTS && PHOTO_REGION_TINTS.regions) {
+        ctx.save();
+        ctx.beginPath();
+        for (const st of states) {
+          if (st.name === 'Tasmania') continue;
+          for (const poly of st.polys) {
+            for (const ring of poly) {
+              for (let k = 0; k < ring.length; k++) {
+                const [sx, sy] = worldToScreen(ring[k][0], ring[k][1]);
+                if (k === 0) ctx.moveTo(sx, sy);
+                else ctx.lineTo(sx, sy);
+              }
+              ctx.closePath();
+            }
+          }
+        }
+        ctx.clip('evenodd');
+        const radiusMerc = 0.024; // ~1.4 deg soft feathered blend
+        const rPx = Math.max(90, radiusMerc * cam.scale);
+        const peakAlpha = pal.isLight ? 0.34 : 0.42;
+        const midAlpha = pal.isLight ? 0.16 : 0.20;
+        for (const rg of PHOTO_REGION_TINTS.regions) {
+          const [rmx, rmy] = project(rg.lon, rg.lat);
+          const [rx, ry] = worldToScreen(rmx, rmy);
+          const grad = ctx.createRadialGradient(rx, ry, rPx * 0.08, rx, ry, rPx);
+          grad.addColorStop(0, `rgba(${rg.r}, ${rg.g}, ${rg.b}, ${peakAlpha})`);
+          grad.addColorStop(0.55, `rgba(${rg.r}, ${rg.g}, ${rg.b}, ${midAlpha})`);
+          grad.addColorStop(1, `rgba(${rg.r}, ${rg.g}, ${rg.b}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(rx - rPx, ry - rPx, rPx * 2, rPx * 2);
+        }
+        ctx.restore();
+      }
+
+      // 1c. Crisp coastline & state borders on top of photo washes
+      for (const st of states) {
+        ctx.beginPath();
+        for (const poly of st.polys) {
+          for (const ring of poly) {
+            for (let k = 0; k < ring.length; k++) {
+              const [sx, sy] = worldToScreen(ring[k][0], ring[k][1]);
+              if (k === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.closePath();
+          }
+        }
         ctx.strokeStyle = pal.coast;
         ctx.lineWidth = st.name === 'Australian Capital Territory' ? 1.0 : 1.15;
         ctx.stroke();
@@ -1606,7 +1689,10 @@
     const playReadout = document.getElementById('playReadout');
     const day1Btn = document.getElementById('day1Btn');
     const chkPhotos = document.getElementById('chkPhotos');
+    const chkPhotoTint = document.getElementById('chkPhotoTint');
     const chkSlideshow = document.getElementById('chkSlideshow');
+    const zoomControls = document.getElementById('zoomControls');
+    const legendBox = document.getElementById('legendBox');
 
     const ssModal = document.getElementById('slideshowModal');
     const ssTitle = document.getElementById('ssTitle');
@@ -1634,7 +1720,23 @@
       }
     }
 
+    function updateChromeForSlideshow(open) {
+      if (zoomControls) {
+        if (open) {
+          zoomControls.classList.remove('left-3', 'top-3');
+          zoomControls.classList.add('right-3', 'top-14');
+        } else {
+          zoomControls.classList.remove('right-3', 'top-14');
+          zoomControls.classList.add('left-3', 'top-3');
+        }
+      }
+      if (legendBox) {
+        legendBox.classList.toggle('sm:hidden', open);
+      }
+    }
+
     function openSlideshow(clusterIdx, photoIdx, resumeDriveAfter) {
+      const wasOpen = ssOpen;
       ssOpen = true;
       ssClusterIdx = clusterIdx;
       ssPhotoIdx = photoIdx;
@@ -1645,8 +1747,14 @@
       ssPauseBtn.textContent = 'Pause';
       ssContinueBtn.textContent = ssResumeDrive ? 'Continue →' : 'Close';
       ssModal.classList.remove('hidden');
+      updateChromeForSlideshow(true);
       renderCurrentSlide();
-      scheduleDraw();
+      if (!wasOpen) {
+        // Fit the full route cleanly into the visible right side beside the enlarged slideshow!
+        requestAnimationFrame(() => fitAll(true));
+      } else {
+        scheduleDraw();
+      }
     }
 
     function stopSsVideo() {
@@ -1658,6 +1766,7 @@
       ssOpen = false;
       stopSsVideo();
       ssModal.classList.add('hidden');
+      updateChromeForSlideshow(false);
       ssTimerBar.style.width = '0%';
       if (resumeIfRequested && ssResumeDrive) {
         isPlaying = true;
@@ -1668,7 +1777,7 @@
         setPlaying(false);
       }
       ssResumeDrive = false;
-      scheduleDraw();
+      fitAll(true);
     }
 
     function renderCurrentSlide() {
@@ -1802,6 +1911,7 @@
       speedBtn.textContent = `${playSpeed}×`;
     });
     chkPhotos.addEventListener('change', (e) => { showPhotos = e.target.checked; scheduleDraw(); });
+    chkPhotoTint.addEventListener('change', (e) => { showPhotoTint = e.target.checked; scheduleDraw(); });
     chkSlideshow.addEventListener('change', (e) => { autoSlideshow = e.target.checked; });
     day1Btn.addEventListener('click', () => {
       if (ssOpen) closeSlideshow(false);
