@@ -205,7 +205,7 @@
             <div id="ssImgFallback" class="hidden px-4 py-8 text-center text-xs text-slate-300"></div>
           </div>
 
-          <!-- 3-second countdown bar -->
+          <!-- 4-second countdown bar -->
           <div class="shrink-0 h-1.5 w-full bg-[var(--border)] overflow-hidden">
             <div id="ssTimerBar" class="h-full bg-amber-500" style="width: 0%;"></div>
           </div>
@@ -238,11 +238,11 @@
         <button id="day1Btn" type="button" title="Reset orange car to Start (#1 Canberra) and fit full route"
           class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-orange-500 shrink-0">Reset</button>
         <input id="progressSlider" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 accent-[var(--primary)] cursor-pointer" />
-        <label class="hidden sm:inline-flex items-center gap-1 cursor-pointer text-xs text-[var(--muted-foreground)] shrink-0" title="Auto-open 3s photo slideshow when car passes each GPS photo pin">
+        <label class="hidden sm:inline-flex items-center gap-1 cursor-pointer text-xs text-[var(--muted-foreground)] shrink-0" title="Auto-open 4s photo slideshow when car passes each GPS photo pin">
           <input id="chkSlideshow" type="checkbox" checked class="accent-amber-500" />
           <span>Slideshow</span>
         </label>
-        <button id="soundBtn" type="button" title="Soundtrack enabled — starts when slideshow or car plays (Wide Open Spaces · Rock Monoliths · Rainforest · Rivers &amp; Waterfalls)"
+        <button id="soundBtn" type="button" title="Soundtrack: Trickling creek, Australian magpie &amp; bush birdsong, and flamenco guitar — Click to mute"
           class="px-2 py-0.5 rounded border border-amber-500 text-amber-500 bg-[var(--background)] text-xs font-medium shrink-0 inline-flex items-center gap-1">
           <span id="soundIcon">&#9834;</span>
           <span id="soundLabel" class="hidden sm:inline">Sound</span>
@@ -498,8 +498,8 @@
     let hoveredCar = false;
     let nextClusterPtr = 0; // next unvisited photo cluster index along route
 
-    // Slideshow state (3000ms display time per image)
-    const SLIDE_MS = 3000;
+    // Slideshow state (4000ms display time per image)
+    const SLIDE_MS = 4000;
     let ssOpen = false;
     let ssClusterIdx = -1;
     let ssPhotoIdx = 0;
@@ -1232,7 +1232,7 @@
         ctx.restore();
       }
 
-      // 11. Scale bar (100 km default at overview zoom, bottom-right above playback bar)
+      // 11. Scale bar (200 km default at overview zoom, bottom-right above playback bar)
       drawScaleBar(pal);
 
       // 12. Sync 18 outer highlight thumbnail buttons & SVG leader lines
@@ -1243,13 +1243,13 @@
       const [, midLat] = unproject(cam.cx, cam.cy);
       const metersPerRad = MERC_R * Math.cos(midLat * Math.PI / 180);
       const pxPerMeter = cam.scale / metersPerRad;
-      const targetPx = 155;
+      const targetPx = 220;
       const rawM = targetPx / pxPerMeter;
-      // Skip 50 km step so map overview uses crisp 100 km scaling as requested
-      const niceSteps = [500, 1000, 2000, 5000, 10000, 20000, 25000, 100000, 200000, 500000];
+      // Show crisp 200 km scale at overview zoom (skips 50 km & 100 km steps)
+      const niceSteps = [500, 1000, 2000, 5000, 10000, 20000, 25000, 200000, 500000];
       let chosen = niceSteps[niceSteps.length - 1];
       for (const s of niceSteps) {
-        if (s >= rawM * 0.62) { chosen = s; break; }
+        if (s >= rawM * 0.6) { chosen = s; break; }
       }
       const barPx = chosen * pxPerMeter;
       const label = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
@@ -1323,7 +1323,7 @@
         updatePlayUI();
       }
 
-      // Slideshow 3-second auto-advance timer
+      // Slideshow 4-second auto-advance timer
       if (ssOpen && !ssPaused) {
         const sDt = ssLastTs ? Math.min(120, ts - ssLastTs) : 16;
         ssElapsedMs += sDt;
@@ -1904,28 +1904,22 @@
       }
     }
 
-    // ---- Procedural 4-Movement Ambient Soundtrack (Web Audio API) ----
-    // Inspired by: Wide Open Spaces · Rock Monoliths (360° Views) · Temperate Rainforest · Rivers & Waterfalls
-    const MOVEMENTS = [
-      { id: 0, name: 'Wide Open Spaces',            short: 'Open Plains', chords: [[146.83, 220.00, 293.66, 369.99], [164.81, 246.94, 329.63, 392.00]], scale: [587.33, 659.25, 739.99, 880.00, 1174.66], natureFreq: 320,  natureGain: 0.030, pluckType: 'chime', tempoMs: 4100 },
-      { id: 1, name: 'Rock Monoliths · 360° Views', short: 'Monoliths',   chords: [[196.00, 293.66, 369.99, 440.00], [174.61, 261.63, 329.63, 440.00]], scale: [587.33, 739.99, 880.00, 987.77, 1318.51], natureFreq: 520,  natureGain: 0.038, pluckType: 'bell',  tempoMs: 3000 },
-      { id: 2, name: 'Temperate Rainforest',        short: 'Rainforest',  chords: [[130.81, 196.00, 261.63, 329.63], [146.83, 220.00, 261.63, 349.23]], scale: [392.00, 440.00, 523.25, 587.33, 659.25],  natureFreq: 950,  natureGain: 0.036, pluckType: 'wood',  tempoMs: 2150 },
-      { id: 3, name: 'Rivers & Waterfalls',         short: 'Waterfalls',  chords: [[164.81, 246.94, 329.63, 493.88], [146.83, 220.00, 293.66, 440.00]], scale: [493.88, 587.33, 659.25, 739.99, 987.77],  natureFreq: 1480, natureGain: 0.050, pluckType: 'harp',  tempoMs: 1450 }
+    // ---- Procedural Soundtrack: Trickling Water + Birdsong (incl. Magpie) + Flamenco Guitar ----
+    // Andalusian flamenco progression: Am -> G -> F -> E7 (Spanish Phrygian flavour)
+    const FLAMENCO_CHORDS = [
+      { name: 'Am', freqs: [110.00, 164.81, 220.00, 261.63, 329.63] },
+      { name: 'G',  freqs: [98.00,  146.83, 196.00, 246.94, 293.66] },
+      { name: 'F',  freqs: [87.31,  130.81, 174.61, 220.00, 261.63] },
+      { name: 'E7', freqs: [82.41,  123.47, 164.81, 207.65, 293.66] }
     ];
+    // E Phrygian dominant (flamenco) melody scale: E4, F4, G#4, A4, B4, C5, D5, E5, F5, G#5
+    const FLAMENCO_SCALE = [329.63, 349.23, 415.30, 440.00, 493.88, 523.25, 587.33, 659.25, 698.46, 830.61];
+
     let soundEnabled = true;
-    let audioCtx = null, masterGain = null, reverbNode = null, natureFilter = null, natureGainNode = null;
-    let padOscs = [], padFilter = null, musicTimer = null, chordTimer = null, chordStep = 0, curMovement = -1;
+    let audioCtx = null, masterGain = null, reverbNode = null, waterGain = null;
+    let guitarTimer = null, waterTimer = null, birdTimer = null, flamencoStep = 0;
 
-    function getMovementForDist(distM) {
-      const pt = getPointAtDistance(distM);
-      const legNum = pt.legIdx + 1;
-      if (legNum <= 9) return 0;   // Wide Open Spaces
-      if (legNum <= 13) return 1;  // Rock Monoliths & 360° Views
-      if (legNum <= 21) return 2;  // Temperate Rainforest
-      return 3;                    // Rivers & Waterfalls
-    }
-
-    function createImpulse(ac, seconds = 4.0, decay = 2.5) {
+    function createImpulse(ac, seconds = 2.2, decay = 2.8) {
       const len = Math.floor(ac.sampleRate * seconds);
       const buf = ac.createBuffer(2, len, ac.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
@@ -1947,145 +1941,299 @@
         masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
         masterGain.connect(audioCtx.destination);
 
-        // Wide stereo reverb for vast open spaces & waterfall depth
+        // Crisp outdoor stereo reverb (open creek gully / sunlit clearing)
         reverbNode = audioCtx.createConvolver();
-        reverbNode.buffer = createImpulse(audioCtx, 4.0, 2.5);
+        reverbNode.buffer = createImpulse(audioCtx, 2.2, 2.9);
         const revGain = audioCtx.createGain();
-        revGain.gain.value = 0.58;
+        revGain.gain.value = 0.34;
         reverbNode.connect(revGain);
         revGain.connect(masterGain);
 
-        // Filtered pink-ish nature bed (plains breeze -> ridge wind -> canopy rain -> river/waterfall cascade)
-        const nBuf = audioCtx.createBuffer(2, audioCtx.sampleRate * 4, audioCtx.sampleRate);
+        // 1. Trickling creek bed: gentle stereo pink-filtered water flow
+        const wBuf = audioCtx.createBuffer(2, audioCtx.sampleRate * 4, audioCtx.sampleRate);
         for (let ch = 0; ch < 2; ch++) {
-          const d = nBuf.getChannelData(ch);
-          let last = 0;
+          const d = wBuf.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0;
           for (let i = 0; i < d.length; i++) {
             const w = Math.random() * 2 - 1;
-            last = (last + 0.04 * w) / 1.04;
-            d[i] = last * 2.8;
+            b0 = 0.997 * b0 + w * 0.029;
+            b1 = 0.985 * b1 + w * 0.032;
+            b2 = 0.950 * b2 + w * 0.048;
+            d[i] = (b0 + b1 + b2 + w * 0.015) * 2.1;
           }
         }
-        const nSrc = audioCtx.createBufferSource();
-        nSrc.buffer = nBuf;
-        nSrc.loop = true;
-        natureFilter = audioCtx.createBiquadFilter();
-        natureFilter.type = 'bandpass';
-        natureFilter.frequency.value = 340;
-        natureFilter.Q.value = 0.85;
-        natureGainNode = audioCtx.createGain();
-        natureGainNode.gain.value = 0.03;
-        nSrc.connect(natureFilter);
-        natureFilter.connect(natureGainNode);
-        natureGainNode.connect(reverbNode);
-        natureGainNode.connect(masterGain);
-        nSrc.start();
+        const wSrc = audioCtx.createBufferSource();
+        wSrc.buffer = wBuf;
+        wSrc.loop = true;
 
-        // Warm evolving 4-voice drone pad
-        padFilter = audioCtx.createBiquadFilter();
-        padFilter.type = 'lowpass';
-        padFilter.frequency.value = 460;
-        padFilter.Q.value = 1.2;
-        const padGain = audioCtx.createGain();
-        padGain.gain.value = 0.085;
-        padFilter.connect(padGain);
-        padGain.connect(reverbNode);
-        padGain.connect(masterGain);
+        const wBand1 = audioCtx.createBiquadFilter();
+        wBand1.type = 'bandpass'; wBand1.frequency.value = 640; wBand1.Q.value = 0.9;
+        const wBand2 = audioCtx.createBiquadFilter();
+        wBand2.type = 'bandpass'; wBand2.frequency.value = 1850; wBand2.Q.value = 1.1;
 
-        for (let i = 0; i < 4; i++) {
-          const osc = audioCtx.createOscillator();
-          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-          osc.frequency.value = MOVEMENTS[0].chords[0][i];
-          osc.detune.value = (i - 1.5) * 3.5;
-          osc.connect(padFilter);
-          osc.start();
-          padOscs.push(osc);
-        }
+        // Subtle LFO gently ripples creek shimmer
+        const lfo = audioCtx.createOscillator();
+        const lfoG = audioCtx.createGain();
+        lfo.frequency.value = 0.38;
+        lfoG.gain.value = 280;
+        lfo.connect(lfoG);
+        lfoG.connect(wBand2.frequency);
+        lfo.start();
 
-        chordTimer = setInterval(() => {
-          if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-          const mv = MOVEMENTS[Math.max(0, curMovement)];
-          chordStep = (chordStep + 1) % mv.chords.length;
-          const chord = mv.chords[chordStep];
-          const now = audioCtx.currentTime;
-          padOscs.forEach((osc, idx) => osc.frequency.setTargetAtTime(chord[idx], now, 1.8));
-          padFilter.frequency.setTargetAtTime(380 + mv.id * 95 + Math.random() * 140, now, 2.2);
-        }, 7200);
+        waterGain = audioCtx.createGain();
+        waterGain.gain.value = 0.14;
+        wSrc.connect(wBand1); wSrc.connect(wBand2);
+        wBand1.connect(waterGain); wBand2.connect(waterGain);
+        waterGain.connect(reverbNode);
+        waterGain.connect(masterGain);
+        wSrc.start();
 
-        scheduleNextMotif();
+        // Start procedural loops: water droplets, birdsong (incl. magpie), flamenco guitar
+        scheduleWaterDroplet();
+        scheduleBirdSong();
+        scheduleFlamencoBar();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       updateSoundMovement();
       masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.setTargetAtTime(0.42, audioCtx.currentTime, 0.85);
+      masterGain.gain.setTargetAtTime(0.58, audioCtx.currentTime, 0.7);
     }
 
     function fadeAudioOut() {
       if (!audioCtx || !masterGain) return;
       masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.55);
+      masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.5);
     }
 
     function updateSoundMovement() {
-      const mIdx = getMovementForDist(playDistM);
-      if (mIdx !== curMovement) {
-        curMovement = mIdx;
-        const mv = MOVEMENTS[mIdx];
-        if (soundBtn) soundBtn.title = `Soundtrack: ${mv.name} — Click to mute`;
-        if (soundLabel) soundLabel.textContent = soundEnabled ? mv.short : 'Muted';
-        if (audioCtx && padOscs.length === 4) {
-          const now = audioCtx.currentTime;
-          mv.chords[0].forEach((f, i) => padOscs[i].frequency.setTargetAtTime(f, now, 1.4));
-          natureFilter.frequency.setTargetAtTime(mv.natureFreq, now, 1.6);
-          natureGainNode.gain.setTargetAtTime(mv.natureGain, now, 1.4);
-        }
+      if (soundBtn) {
+        soundBtn.title = soundEnabled
+          ? 'Soundtrack: Trickling water, Magpie & birdsong, Flamenco guitar — Click to mute'
+          : 'Soundtrack muted — Click to enable';
       }
+      if (soundLabel) soundLabel.textContent = soundEnabled ? 'Creek & Guitar' : 'Muted';
     }
 
-    function scheduleNextMotif() {
-      clearTimeout(musicTimer);
-      const mv = MOVEMENTS[Math.max(0, curMovement)];
-      const wait = mv.tempoMs * (0.7 + Math.random() * 0.7);
-      musicTimer = setTimeout(() => {
-        if (soundEnabled && audioCtx && audioCtx.state === 'running' && (isPlaying || ssOpen)) {
-          playMotifNote(mv);
-        }
-        scheduleNextMotif();
-      }, wait);
+    // Helper: route node through optional stereo panner -> master + reverb
+    function connectSpatial(node, panVal, dryGain = 1.0, wetSend = 0.35) {
+      const dest = (audioCtx.createStereoPanner) ? audioCtx.createStereoPanner() : null;
+      if (dest) { dest.pan.value = panVal; node.connect(dest); }
+      const out = dest || node;
+      const dg = audioCtx.createGain(); dg.gain.value = dryGain;
+      const wg = audioCtx.createGain(); wg.gain.value = wetSend;
+      out.connect(dg); dg.connect(masterGain);
+      out.connect(wg); wg.connect(reverbNode);
     }
 
-    function playMotifNote(mv) {
+    // 1b. Sparkling water droplets / creek bubbles
+    function playWaterDroplet() {
       const now = audioCtx.currentTime;
-      const freq = mv.scale[Math.floor(Math.random() * mv.scale.length)];
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
-      if (mv.pluckType === 'chime') {
-        osc.type = 'sine';
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.072, now + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
-      } else if (mv.pluckType === 'bell') {
-        osc.type = 'triangle';
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.056, now + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.9);
-      } else if (mv.pluckType === 'wood') {
-        osc.type = 'sine';
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.098, now + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-      } else {
-        osc.type = 'triangle';
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.062, now + 0.018);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
-      }
-      osc.frequency.setValueAtTime(freq, now);
+      const startF = 430 + Math.random() * 520;
+      const endF = startF * (1.8 + Math.random() * 0.9);
+      const dur = 0.032 + Math.random() * 0.04;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startF, now);
+      osc.frequency.exponentialRampToValueAtTime(endF, now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.022 + Math.random() * 0.02, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.02);
       osc.connect(g);
-      g.connect(reverbNode);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 3.6);
+      connectSpatial(g, Math.random() * 1.6 - 0.8, 0.9, 0.42);
+      osc.start(now); osc.stop(now + dur + 0.04);
+    }
+
+    function scheduleWaterDroplet() {
+      clearTimeout(waterTimer);
+      waterTimer = setTimeout(() => {
+        if (soundEnabled && audioCtx && audioCtx.state === 'running' && (isPlaying || ssOpen)) {
+          playWaterDroplet();
+          if (Math.random() < 0.45) setTimeout(() => { if (soundEnabled && (isPlaying || ssOpen)) playWaterDroplet(); }, 75 + Math.random() * 90);
+        }
+        scheduleWaterDroplet();
+      }, 240 + Math.random() * 480);
+    }
+
+    // 2. Australian Magpie carol warble (fluted rolling legato notes!)
+    function playMagpieCarol() {
+      const now = audioCtx.currentTime;
+      const pan = Math.random() * 1.4 - 0.7;
+      // Classic magpie rolling pitch phrase (Hz)
+      const phrases = [
+        [820, 1080, 1260, 940, 1180, 760, 980],
+        [740, 980, 1340, 1120, 880, 1220],
+        [920, 1160, 1420, 1040, 1280, 840, 690]
+      ];
+      const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+      let t = now + 0.05;
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoG = audioCtx.createGain();
+      const env = audioCtx.createGain();
+      osc.type = 'sine';
+      lfo.frequency.value = 18; // magpie warble flutter
+      lfoG.gain.value = 32;
+      lfo.connect(lfoG);
+      lfoG.connect(osc.frequency);
+      env.gain.setValueAtTime(0.0001, t);
+
+      // Warm hollow flute harmonic overtone
+      const h2 = audioCtx.createOscillator();
+      const h2g = audioCtx.createGain();
+      h2.type = 'triangle';
+      h2g.gain.value = 0.14;
+      osc.frequency.value = phrase[0];
+      h2.frequency.value = phrase[0] * 2.0;
+
+      for (let i = 0; i < phrase.length; i++) {
+        const f = phrase[i] * (0.95 + Math.random() * 0.1);
+        const dur = 0.14 + Math.random() * 0.14;
+        osc.frequency.setTargetAtTime(f, t, 0.032);
+        h2.frequency.setTargetAtTime(f * 2.0, t, 0.032);
+        env.gain.linearRampToValueAtTime(0.085 * (i % 2 === 0 ? 1 : 0.78), t + 0.035);
+        env.gain.linearRampToValueAtTime(0.025, t + dur);
+        t += dur;
+      }
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(env);
+      h2.connect(h2g);
+      h2g.connect(env);
+      connectSpatial(env, pan, 0.85, 0.55);
+      osc.start(now); lfo.start(now); h2.start(now);
+      osc.stop(t + 0.22); lfo.stop(t + 0.22); h2.stop(t + 0.22);
+    }
+
+    // 2b. Companion bush birds (honeyeater/wren chirps + mellow currawong call)
+    function playBushBird() {
+      const now = audioCtx.currentTime;
+      const pan = Math.random() * 1.6 - 0.8;
+      if (Math.random() < 0.4) {
+        // Distant mellow currawong two-note call
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(810, now);
+        osc.frequency.setValueAtTime(640, now + 0.28);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.048, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.005, now + 0.26);
+        g.gain.linearRampToValueAtTime(0.042, now + 0.32);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        osc.connect(g);
+        connectSpatial(g, pan, 0.7, 0.65);
+        osc.start(now); osc.stop(now + 0.7);
+      } else {
+        // Bright wren / honeyeater double chirp
+        const base = 2400 + Math.random() * 1100;
+        for (let k = 0; k < 2; k++) {
+          const t0 = now + k * 0.14;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base, t0);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.32, t0 + 0.065);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.92, t0 + 0.11);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.038, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+          osc.connect(g);
+          connectSpatial(g, pan, 0.75, 0.5);
+          osc.start(t0); osc.stop(t0 + 0.14);
+        }
+      }
+    }
+
+    function scheduleBirdSong() {
+      clearTimeout(birdTimer);
+      birdTimer = setTimeout(() => {
+        if (soundEnabled && audioCtx && audioCtx.state === 'running' && (isPlaying || ssOpen)) {
+          if (Math.random() < 0.52) playMagpieCarol();
+          else playBushBird();
+        }
+        scheduleBirdSong();
+      }, 2800 + Math.random() * 3800);
+    }
+
+    // 3. Flamenco-Style Nylon Acoustic Guitar
+    function pluckGuitarString(freq, when, vel = 0.16, dur = 1.65, pan = 0.0) {
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const body = audioCtx.createBiquadFilter();
+      const lp = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, when);
+      osc2.frequency.setValueAtTime(freq * 1.001, when);
+
+      // Warm guitar wooden body resonance + fast pluck brightness decay
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(3400, freq * 8.5), when);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(280, freq * 1.9), when + 0.48);
+      lp.Q.value = 1.4;
+
+      body.type = 'peaking';
+      body.frequency.value = 210;
+      body.gain.value = 4.5;
+      body.Q.value = 1.2;
+
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(vel, when + 0.008);
+      g.gain.exponentialRampToValueAtTime(vel * 0.42, when + 0.16);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+
+      osc1.connect(lp);
+      osc2.connect(lp);
+      lp.connect(body);
+      body.connect(g);
+      connectSpatial(g, pan, 0.92, 0.36);
+
+      osc1.start(when); osc2.start(when);
+      osc1.stop(when + dur + 0.05); osc2.stop(when + dur + 0.05);
+    }
+
+    function playFlamencoPhrase() {
+      const now = audioCtx.currentTime;
+      const chord = FLAMENCO_CHORDS[flamencoStep % FLAMENCO_CHORDS.length];
+      flamencoStep++;
+      // Gentle downward rolled rasgueado strum
+      chord.freqs.forEach((f, idx) => {
+        pluckGuitarString(f, now + idx * 0.036, 0.095 - idx * 0.008, 2.2, -0.15 + idx * 0.08);
+      });
+      // Classic Andalusian rhythmic answer strum / falseta pluck
+      const pat = [
+        [0.48, 4, 0.085], [0.72, 3, 0.075], [0.96, 2, 0.085], [1.22, 4, 0.09],
+        [1.56, 3, 0.075], [1.80, 1, 0.085], [2.10, 2, 0.08]
+      ];
+      for (const [off, si, v] of pat) {
+        if (Math.random() < 0.85) {
+          pluckGuitarString(chord.freqs[si], now + off, v, 1.15, (Math.random() - 0.5) * 0.25);
+        }
+      }
+      // Expressive Spanish Phrygian picado melody run on alternating bars
+      if (Math.random() < 0.72) {
+        const startI = Math.floor(Math.random() * 5);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const notes = 4 + Math.floor(Math.random() * 3);
+        let t = now + 0.62;
+        for (let k = 0; k < notes; k++) {
+          const idx = Math.max(0, Math.min(FLAMENCO_SCALE.length - 1, startI + k * dir));
+          pluckGuitarString(FLAMENCO_SCALE[idx], t, 0.075, 0.9, 0.18);
+          t += 0.18 + Math.random() * 0.08;
+        }
+      }
+    }
+
+    function scheduleFlamencoBar() {
+      clearTimeout(guitarTimer);
+      guitarTimer = setTimeout(() => {
+        if (soundEnabled && audioCtx && audioCtx.state === 'running' && (isPlaying || ssOpen)) {
+          playFlamencoPhrase();
+        }
+        scheduleFlamencoBar();
+      }, 2650);
     }
 
     function toggleSound() {
@@ -2093,7 +2241,6 @@
       soundBtn.classList.toggle('border-amber-500', soundEnabled);
       soundBtn.classList.toggle('text-amber-500', soundEnabled);
       if (soundEnabled) {
-        curMovement = -1;
         ensureAudioStarted();
       } else {
         fadeAudioOut();
